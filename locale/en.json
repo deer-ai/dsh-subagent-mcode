@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "MiniMax Code Subagent",
+    "description": "Delegate one self-contained task to the locally signed-in MiniMax Code CLI over its ACP interface, reusing its model list without a separate login."
+  }
+}

@@ -1,0 +1,21 @@
+# Register the MiniMax Code subagent provider and its delegation tool without
+# changing the profile's default model. MiniMax Code keeps its own CLI login;
+# no DSH credential is created.
+- insert:
+    - id: subagent-mcode
+      name: '@deer-ai/dsh-subagent-mcode'
+      config:
+        # command: <absolute path to the native mcode executable or cli.js>
+        #   default: this machine's mcode install (~/.minimax-code/current)
+        # model: minimax/MiniMax-M3.1-Flash
+        #   omit to keep MiniMax Code's own default model
+        # effort: low
+        #   thinking effort for the chosen model (low | medium | high | xhigh | max | default)
+        # permissionMode: auto-approve
+        #   (bypass_permissions | auto-approve | deny) — bypass_permissions maps to mcode's Full access
+    - id: tool-subagent-mcode
+      name: '@deepseek-ai/dsh-tool-subagent'
+      config:
+        provider: mcode
+        toolName: subagent_mcode
+        maxDepth: provider-managed
