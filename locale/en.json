@@ -2,5 +2,25 @@
   "meta": {
     "title": "MiniMax Code Subagent",
     "description": "Delegate one self-contained task to the locally signed-in MiniMax Code CLI over its ACP interface, reusing its model list without a separate login."
+  },
+  "mcodeSettings": {
+    "sectionTitle": "Models",
+    "sectionIntro": "Set the default model and reasoning level here, and a single delegated task can still override them.",
+    "rowLabel": "Select model",
+    "model": "Model",
+    "modelDefault": "Follow mcode default",
+    "effort": "Reasoning levels",
+    "effortDefault": "Default",
+    "noEffort": "This model advertises no reasoning-level option",
+    "checking": "Reading available models…",
+    "checkFailed": "Could not read available models",
+    "retry": "Retry",
+    "applying": "Saving…",
+    "saveFailed": "Save failed",
+    "installTitle": "MiniMax Code is not installed",
+    "installIntro": "This plugin runs the mcode CLI on this machine over ACP, so a model can be chosen only after you install it.",
+    "installSteps": "Install it, run mcode in a terminal and finish sign-in, then come back and press Recheck.",
+    "installLink": "Get the MiniMax Code CLI",
+    "recheck": "Recheck"
   }
 }

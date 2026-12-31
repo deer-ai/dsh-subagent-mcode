@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Install `@deer-ai/dsh-subagent-mcode` into a Profile when delegated work should run in a genuine, unattended MiniMax Code session in the parent Session's workspace. Each delegation spawns a fresh `mcode acp` (ACP v1 over stdio) for one self-contained text task and returns only the selected answer or a safe failure diagnostic. The locally signed-in `mcode` CLI stays authoritative for authentication, so this provider creates no DSH credential, while `permissionMode` chooses the non-interactive approval behaviour. The bundle registers the provider and adds its delegation tool as a global tool.
+Install `@deer-ai/dsh-subagent-mcode` into a Profile when delegated work should run in a genuine, unattended MiniMax Code session in the parent Session's workspace. Each delegation spawns a fresh `mcode acp` (ACP v1 over stdio) for one self-contained text task and returns only the selected answer or a safe failure diagnostic. The locally signed-in `mcode` CLI stays authoritative for authentication, so this provider creates no DSH credential, while `permissionMode` chooses the non-interactive approval behaviour. The bundle registers the provider, adds its delegation tool as a global tool, and adds a Settings surface that reads the account's model list and stores the default model and reasoning level for the row.
 
 ## Table of Contents
 
@@ -30,7 +30,7 @@ The local `mcode` CLI must be installed and signed in (verified against 0.8.5). 
 
 ### Install the bundle
 
-Enabling the bundle installs the package through the normal bundle installer and selects its profile layer. That layer registers the `mcode` provider and adds `subagent_mcode` as a global tool to every Agent; no child process starts before a delegation occurs. Restart only when the installer says a restart is needed.
+Enabling the bundle installs the package through the normal bundle installer and selects its profile layer. That layer registers the `mcode` provider, adds `subagent_mcode` as a global tool to every Agent, and mounts the Settings service behind the bundle's detail page; no child process starts before a delegation or a probe occurs. Restart only when the installer says a restart is needed.
 
 Disabling deselects the layer and keeps the installed package. Enabling or disabling registers or removes the global tool in the running Host, so live Agents see the change on their next request.
 
@@ -55,9 +55,11 @@ Disabling deselects the layer and keeps the installed package. Enabling or disab
 
 The configured `model` is checked against the model directory returned by `session/new`; if it is not in the account directory the run fails during startup instead of silently falling back. The configured `effort` is sent through mcode's `thinkingEffort` config option, which mcode validates against the options advertised for the selected model; an unadvertised level fails during startup. The model is applied before the effort.
 
+The bundle's detail page carries the model settings. It probes the account by running one throwaway ACP handshake in a temporary directory, lists the models that session advertises plus each model's reasoning levels, and persists a selection immediately on pick — there is no save button, and a single delegated task can still override both values. When the probe reports `mcode-missing`, the page replaces the selectors with an install guide pointing at the [MiniMax Code CLI](https://www.minimax.io) and a recheck button, so nothing is offered for a CLI that is not there.
+
 ### Exposed tool
 
-The bundle inserts the Host row `tool-subagent-mcode`, so `subagent_mcode` is a global tool visible to every preset, including minimal. Later user patches can configure or disable that row by id. To mount the provider and tool without selecting the bundle layer, insert the same rows in `cordis.patch.yml`:
+The bundle inserts the Host row `tool-subagent-mcode`, so `subagent_mcode` is a global tool visible to every preset, including minimal. Later user patches can configure or disable that row by id. To mount the provider, tool, and Settings service without selecting the bundle layer, insert the same rows in `cordis.patch.yml`:
 
 ```yaml
 - insert:
@@ -69,6 +71,8 @@ The bundle inserts the Host row `tool-subagent-mcode`, so `subagent_mcode` is a 
         provider: mcode
         toolName: subagent_mcode
         maxDepth: provider-managed
+    - id: mcode-settings
+      name: '@deer-ai/dsh-subagent-mcode/settings'
 ```
 
 The tool returns the subagent name when it accepts the task and delivers the result to the parent Agent on completion. Each external activation runs once and accepts no further input or resumption.
@@ -104,7 +108,10 @@ This section explains how the provider drives `mcode acp` and where the observab
 | [`lib/index.js`](lib/index.js) | Plugin entry: config schema, command resolution, provider registration |
 | [`lib/run.js`](lib/run.js) | Run lifecycle: launch-plan resolution, spawn, publication, settlement, cancellation, disposal |
 | [`lib/wire.js`](lib/wire.js) | Minimal ACP v1 JSON-RPC protocol implementation |
-| [`cordis.patch.yml`](cordis.patch.yml) | Profile layer registering the provider and contributing the delegation tool |
+| [`lib/probe.js`](lib/probe.js) | Read-only Settings probe: throwaway handshake, model and reasoning-level catalogue |
+| [`lib/settings-service.js`](lib/settings-service.js) | Host Remote (`probe` / `save`) that reads and writes the provider row's config |
+| [`lib/client.js`](lib/client.js) | Browser half: the bundle detail page's model form and install guide |
+| [`cordis.patch.yml`](cordis.patch.yml) | Profile layer registering the provider, the delegation tool, and the Settings service |
 
 ### Run flow
 
@@ -117,7 +124,7 @@ A published run sends exactly one `session/prompt` and aggregates `agent_message
 Verified against MiniMax Code (mcode) 0.8.5:
 
 - `session/new` returns `models.availableModels` (the account model directory, `modelId` values like `minimax/MiniMax-M3.1-Flash`) and `configOptions` (`permissionMode`, `model`, `thinkingEffort`, `contextWindow`; note `thinkingEffort`, not `effort`).
-- `session/set_config_option` takes native `permissionMode` values `default` / `auto` / `bypassPermissions`; an unknown model or effort level is rejected with JSON-RPC `-32602`.
+- `session/set_config_option` takes native `permissionMode` values `default` / `auto` / `bypassPermissions`; an unknown model or effort level is rejected with JSON-RPC `-32602`. It takes `{sessionId, configId, value}` and echoes the session's updated `configOptions`, which the wire adopts, so switching the model reveals that model's effort options.
 - `session/prompt` takes the content array under the param name `prompt`. Assistant text streams as `session/update` notifications with `sessionUpdate` `"agent_message_chunk"`; the prompt request resolves with `{ stopReason }`.
 - `session/cancel` is a client notification, not a request: sending it as a request is rejected with `-32601 Method not found`. After the notification, the in-flight `session/prompt` resolves with `{ stopReason: "cancelled" }`.
 - A server `session/request_permission` uses `optionId` values `allow-once`, optionally `allow-always`, and `deny`. The `auto-approve` / `bypass_permissions` postures only select options whose `kind` is `allow_once` / `allow_always`; the `deny` posture replies `cancelled`.
@@ -132,5 +139,7 @@ Verified against MiniMax Code (mcode) 0.8.5:
 - **Delegation only.** MiniMax Code models cannot be selected as the primary Session model. MiniMax Code runs its own agent loop, so DSH does not see its per-tool steps; only the final answer returns to the parent Session.
 - **One model per instance.** The directory binds subagent model selection to DSH's own LLM providers, so an external provider cannot offer per-call model selection. To expose multiple models, mount multiple instances with different `providerName` and tool names.
 - **Requires local login.** Delegation fails during startup when the CLI is missing, not signed in, or the configured model is outside the account directory. Runtime errors such as insufficient account balance are returned as an error diagnostic at the prompt stage.
+- **Model and effort ids are MiniMax Code's own.** A configured value must be one the account's session advertises; the Settings page is the authoritative list. An unadvertised value fails during configuration rather than falling back.
+- **The Settings probe costs a process start.** Reading the model list performs one real ACP handshake in a temporary directory and is bounded to 45 seconds; it never submits a prompt.
 - **Actual permission prompts depend on mcode's own policy.** The plugin answers ACP-level requests as described above; in testing on 0.8.5, even with the `default` posture, a file write or delete in the run could be allowed by mcode's own policy without emitting `request_permission`.
 - **Not an LLM provider bridge.** Registering these models in the DSH main-model selector would require reversing the upstream WebSocket protocol and credential container; that approach was deliberately ruled out of scope.

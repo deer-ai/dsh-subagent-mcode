@@ -2,5 +2,25 @@
   "meta": {
     "title": "MiniMax Code 子智能体",
     "description": "通过 MiniMax Code CLI 的 ACP 接口委派单个自包含任务，复用本机登录与模型列表，无需单独认证。"
+  },
+  "mcodeSettings": {
+    "sectionTitle": "模型",
+    "sectionIntro": "默认模型与推理等级在本页设置，委派单个任务时仍可覆盖。",
+    "rowLabel": "选择模型",
+    "model": "模型",
+    "modelDefault": "跟随 mcode 默认",
+    "effort": "推理等级",
+    "effortDefault": "默认",
+    "noEffort": "该模型未提供推理等级选项",
+    "checking": "正在读取可用模型…",
+    "checkFailed": "无法读取可用模型",
+    "retry": "重试",
+    "applying": "保存中…",
+    "saveFailed": "保存失败",
+    "installTitle": "尚未安装 MiniMax Code",
+    "installIntro": "本插件通过本机 MiniMax Code CLI 的 ACP 接口运行，安装后才能选择默认模型。",
+    "installSteps": "安装后先在终端运行 mcode 完成登录，再回到本页点「重新检测」。",
+    "installLink": "前往 MiniMax Code 获取 CLI",
+    "recheck": "重新检测"
   }
 }

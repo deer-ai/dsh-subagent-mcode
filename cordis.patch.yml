@@ -19,3 +19,9 @@
         provider: mcode
         toolName: subagent_mcode
         maxDepth: provider-managed
+    # Settings surface: a separate host-level service so the API Gateway's
+    # source-mode discovery can see it. It exposes the `mcode` Remote
+    # (probe / save) that the browser Settings form calls, and reads/writes the
+    # `subagent-mcode` provider row's config.
+    - id: mcode-settings
+      name: '@deer-ai/dsh-subagent-mcode/settings'
