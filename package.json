@@ -2,7 +2,7 @@
   "name": "@deer-ai/dsh-subagent-mcode",
   "displayName": "MiniMax Code Subagent",
   "description": "One-shot MiniMax Code subagent provider over the official ACP interface: delegates one self-contained task to the locally signed-in mcode CLI and returns only the final answer.",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "license": "MIT",
   "type": "module",
   "repository": {
